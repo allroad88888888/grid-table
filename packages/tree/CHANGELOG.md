@@ -1,5 +1,12 @@
 # @grid-tree/core
 
+## 0.6.10
+
+### Patch Changes
+
+- Updated dependencies
+  - @grid-table/core@0.6.72
+
 ## 0.6.9
 
 ### Patch Changes

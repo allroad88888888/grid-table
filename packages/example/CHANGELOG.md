@@ -1,5 +1,18 @@
 # @grid-table/example
 
+## 0.0.80
+
+### Patch Changes
+
+- Updated dependencies
+  - @grid-table/core@0.6.72
+  - @grid-table/basic@0.6.72
+  - @grid-table/view@0.6.72
+  - @grid-tree/select@0.6.10
+  - @grid-table/excel@0.5.70
+  - @grid-table/pivot@0.5.73
+  - @grid-tree/core@0.6.10
+
 ## 0.0.79
 
 ### Patch Changes

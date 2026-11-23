@@ -1,5 +1,13 @@
 # @grid-table/basic
 
+## 0.6.72
+
+### Patch Changes
+
+- 修复多处 Hooks 调用顺序违规、固定列重排与边框依赖漏传、虚拟滚动重复代码与监听清理，以及 createAtomFamily 基础类型键释放问题。
+- Updated dependencies
+  - @grid-table/core@0.6.72
+
 ## 0.6.71
 
 ### Patch Changes

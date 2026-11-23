@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.10
+
+### Patch Changes
+
+- 修复多处 Hooks 调用顺序违规、固定列重排与边框依赖漏传、虚拟滚动重复代码与监听清理，以及 createAtomFamily 基础类型键释放问题。
+  - @grid-tree/core@0.6.10
+
 ## 0.6.9
 
 ### Patch Changes

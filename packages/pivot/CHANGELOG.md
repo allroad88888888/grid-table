@@ -1,5 +1,14 @@
 # @grid-table/pivot
 
+## 0.5.73
+
+### Patch Changes
+
+- Updated dependencies
+  - @grid-table/core@0.6.72
+  - @grid-table/basic@0.6.72
+  - @grid-table/view@0.6.72
+
 ## 0.5.72
 
 ### Patch Changes
