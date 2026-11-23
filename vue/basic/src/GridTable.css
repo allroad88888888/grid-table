@@ -1,0 +1,228 @@
+/* @grid-table-vue/basic 高级声明式表格样式 */
+:root {
+  --gt-bg: #ffffff;
+  --gt-header-bg: #f8fafc;
+  --gt-header-hover-bg: #f1f5f9;
+  --gt-border-color: #e2e8f0;
+  --gt-text-color: #1e293b;
+  --gt-header-color: #334155;
+  --gt-stripe-bg: #f8fafc;
+  --gt-hover-bg: #eff6ff;
+  --gt-selected-bg: #dbeafe;
+  --gt-primary: #2563eb;
+}
+
+.gt-basic-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--gt-bg);
+  border: 1px solid var(--gt-border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-size: 13px;
+  color: var(--gt-text-color);
+}
+
+.gt-basic-wrapper.gt-resizing {
+  user-select: none;
+  cursor: col-resize;
+}
+
+/* 表头单元格 */
+.gt-head-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--gt-header-bg);
+  color: var(--gt-header-color);
+  font-weight: 600;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--gt-border-color);
+  box-sizing: border-box;
+  user-select: none;
+  overflow: hidden;
+}
+
+.gt-bordered .gt-head-cell {
+  border-right: 1px solid var(--gt-border-color);
+}
+
+.gt-head-cell-group {
+  justify-content: center;
+  text-align: center;
+  background: #f1f5f9;
+}
+
+.gt-head-cell-sortable {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.gt-head-cell-sortable:hover {
+  background: var(--gt-header-hover-bg);
+}
+
+.gt-head-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.gt-align-left .gt-head-title-wrap,
+.gt-cell-align-left {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.gt-align-center .gt-head-title-wrap,
+.gt-cell-align-center {
+  justify-content: center;
+  text-align: center;
+}
+
+.gt-align-right .gt-head-title-wrap,
+.gt-cell-align-right {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.gt-head-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 排序图标 */
+.gt-sort-sorter {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 9px;
+  color: #94a3b8;
+  flex-shrink: 0;
+  gap: 1px;
+}
+
+.gt-sort-caret.active {
+  color: var(--gt-primary);
+}
+
+/* 列宽拖拽热区与辅助线 */
+.gt-resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gt-resize-handle::after {
+  content: '';
+  width: 2px;
+  height: 56%;
+  border-radius: 1px;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.gt-resize-handle:hover::after {
+  background: var(--gt-primary);
+}
+
+.gt-resize-guide-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--gt-primary);
+  z-index: 30;
+  pointer-events: none;
+  box-shadow: 0 0 4px rgba(37, 99, 235, 0.35);
+}
+
+/* 数据体单元格 */
+.gt-body-cell {
+  background: var(--gt-bg);
+  padding: 0 12px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background-color 0.1s ease;
+}
+
+.gt-bordered .gt-body-cell {
+  border-right: 1px solid #f1f5f9;
+}
+
+.gt-row-striped {
+  background: var(--gt-stripe-bg);
+}
+
+.gt-row-hovered {
+  background: var(--gt-hover-bg) !important;
+}
+
+.gt-row-selected {
+  background: var(--gt-selected-bg) !important;
+}
+
+/* 固定列与滚动阴影 */
+.gt-sticky-cell {
+  position: sticky !important;
+  z-index: 3;
+}
+
+.gt-head-cell.gt-sticky-cell {
+  z-index: 6;
+}
+
+.gt-sticky-shadow-right::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  pointer-events: none;
+  box-shadow: inset -6px 0 8px -6px rgba(15, 23, 42, 0.18);
+}
+
+.gt-sticky-shadow-left::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 10px;
+  pointer-events: none;
+  box-shadow: inset 6px 0 8px -6px rgba(15, 23, 42, 0.18);
+}
+
+.gt-row-number-text {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.gt-checkbox {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--gt-primary);
+}
+
+.gt-cell-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}

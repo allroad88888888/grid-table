@@ -6,6 +6,9 @@
   "scripts": {
     "eslint": "npx eslint --config rules/.eslintrc --ext .ts,.tsx packages/ --fix",
     "test": "jest --collect-coverage",
+    "test:vue": "pnpm --filter @einfach/vue test && pnpm --filter @grid-table-vue/core test && pnpm --filter @grid-table-vue/basic test && pnpm --filter @grid-tree-vue/core test && pnpm --filter @grid-tree-vue/select test",
+    "build:vue": "pnpm --filter @einfach/vue build && pnpm --filter @grid-table-vue/core build && pnpm --filter @grid-table-vue/basic build && pnpm --filter @grid-tree-vue/core build && pnpm --filter @grid-tree-vue/select build",
+    "dev:vue": "pnpm --filter @grid-table-vue/core dev",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",

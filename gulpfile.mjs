@@ -144,7 +144,9 @@ packagePatterns.forEach((pattern) => {
         .readdirSync(baseDir, { withFileTypes: true })
         .filter((dirent) => dirent.isDirectory())
         .map((dirent) => path.join(baseDir, dirent.name))
-      products.push(...subDirs.filter((dir) => !dir.includes('build-tools')))
+      products.push(
+        ...subDirs.filter((dir) => !dir.includes('build-tools') && !dir.startsWith('vue')),
+      )
     } catch (err) {
       console.error(`读取目录 ${baseDir} 失败:`, err)
     }

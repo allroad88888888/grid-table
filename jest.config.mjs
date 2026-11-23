@@ -33,6 +33,6 @@ const jestConfig = {
   /**
    * 排除 e2e 测试文件夹，e2e 测试由 Playwright 运行
    */
-  testPathIgnorePatterns: ['/node_modules/', '/e2e/'],
+  testPathIgnorePatterns: ['/node_modules/', '/e2e/', '/vue/'],
 }
 export default jestConfig

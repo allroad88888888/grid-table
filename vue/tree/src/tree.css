@@ -1,0 +1,194 @@
+/* @grid-tree-vue/core 基础样式文件 */
+:root {
+  --grid-tree-bg: #fff;
+  --grid-tree-border: 1px solid #e8e8e8;
+  --grid-tree-border-radius: 6px;
+  --grid-tree-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  --grid-tree-item-padding: 0 12px;
+  --grid-tree-item-border-bottom: 1px solid #f5f5f5;
+  --grid-tree-item-hover-bg: #f5f5f5;
+  --grid-tree-item-selected-bg: #e6f7ff;
+  --grid-tree-item-text-color: #262626;
+  --grid-tree-item-font-size: 14px;
+  --grid-tree-item-line-height: 1.4;
+  --grid-tree-item-min-height: 32px;
+
+  --grid-tree-arrow-size: 8px;
+  --grid-tree-arrow-color: #666;
+  --grid-tree-arrow-hover-color: #333;
+  --grid-tree-arrow-padding: 6px;
+  --grid-tree-arrow-border-width: 1.5px;
+  --grid-tree-item-border-radius: 4px;
+  --grid-tree-item-transition: all 0.2s ease;
+  --grid-tree-level-indent: 20px;
+}
+
+.grid-tree-container {
+  background: var(--grid-tree-bg);
+  border: var(--grid-tree-border);
+  border-radius: var(--grid-tree-border-radius);
+  box-shadow: var(--grid-tree-box-shadow);
+  overflow: auto;
+  overflow-anchor: none;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.grid-tree-container > ul,
+.grid-tree-container ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.grid-tree-item {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  padding: var(--grid-tree-item-padding);
+  border-bottom: var(--grid-tree-item-border-bottom);
+  transition: var(--grid-tree-item-transition);
+  color: var(--grid-tree-item-text-color);
+  font-size: var(--grid-tree-item-font-size);
+  line-height: var(--grid-tree-item-line-height);
+  min-height: var(--grid-tree-item-min-height);
+  position: relative;
+  cursor: default;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.grid-tree-item:hover {
+  background-color: var(--grid-tree-item-hover-bg);
+}
+
+.grid-tree-item.selected {
+  background-color: var(--grid-tree-item-selected-bg);
+}
+
+.grid-tree-item:last-child {
+  border-bottom: none;
+}
+
+.grid-tree-indent {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.grid-tree-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.grid-tree-arrow {
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--grid-tree-arrow-padding, 6px);
+  cursor: pointer;
+  border-radius: var(--grid-tree-item-border-radius, 4px);
+  transition: var(--grid-tree-item-transition, all 0.2s ease);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.grid-tree-arrow-placeholder {
+  display: inline-block;
+  width: calc(var(--grid-tree-arrow-size, 8px) + var(--grid-tree-arrow-padding, 6px) * 2);
+  flex-shrink: 0;
+}
+
+.grid-tree-arrow:hover {
+  background-color: var(--grid-tree-item-hover-bg, #f5f5f5);
+}
+
+.grid-tree-arrow > i {
+  display: inline-block;
+  width: var(--grid-tree-arrow-size, 8px);
+  height: var(--grid-tree-arrow-size, 8px);
+  border-left: var(--grid-tree-arrow-border-width, 1.5px) solid var(--grid-tree-arrow-color, #666);
+  border-bottom: var(--grid-tree-arrow-border-width, 1.5px) solid var(--grid-tree-arrow-color, #666);
+  transition: var(--grid-tree-item-transition, all 0.2s ease);
+  transform: translate(
+    calc(var(--grid-tree-arrow-size, 8px) / 4),
+    calc(-1 * var(--grid-tree-arrow-size, 8px) / 4)
+  );
+}
+
+.grid-tree-arrow:hover > i {
+  border-color: var(--grid-tree-arrow-hover-color, #333);
+}
+
+.grid-tree-arrow > .grid-tree-arrow-expand {
+  transform: translate(
+      calc(var(--grid-tree-arrow-size, 8px) / 4),
+      calc(-1 * var(--grid-tree-arrow-size, 8px) / 4)
+    )
+    rotate(-45deg);
+}
+
+.grid-tree-arrow > .grid-tree-arrow-collapse {
+  transform: rotate(-135deg);
+}
+
+.grid-tree-loading-spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #cbd5e1;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: grid-tree-spin-inline 0.7s linear infinite;
+}
+
+@keyframes grid-tree-spin-inline {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.grid-tree-item.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.grid-tree-item.disabled:hover {
+  background-color: transparent;
+}
+
+.grid-tree-container.compact {
+  --grid-tree-item-min-height: 24px;
+  --grid-tree-item-padding: 0 8px;
+  --grid-tree-item-font-size: 12px;
+}
+
+.grid-tree-container.spacious {
+  --grid-tree-item-min-height: 40px;
+  --grid-tree-item-padding: 0 16px;
+  --grid-tree-item-font-size: 16px;
+}
+
+.grid-tree-container.borderless {
+  --grid-tree-border: none;
+  --grid-tree-box-shadow: none;
+}
+
+.grid-tree-container.dark {
+  --grid-tree-bg: #1f1f1f;
+  --grid-tree-border: 1px solid #404040;
+  --grid-tree-item-border-bottom: 1px solid #333;
+  --grid-tree-item-hover-bg: #2a2a2a;
+  --grid-tree-item-selected-bg: #003a52;
+  --grid-tree-item-text-color: #e8e8e8;
+  --grid-tree-arrow-color: #bbb;
+  --grid-tree-arrow-hover-color: #fff;
+}
