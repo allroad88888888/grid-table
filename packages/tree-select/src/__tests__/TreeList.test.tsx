@@ -34,6 +34,27 @@ describe('TreeList', () => {
     expect(screen.getByText('暂无数据')).toBeInTheDocument()
   })
 
+  it('should transition cleanly between empty and non-empty data without hook order errors', () => {
+    const { rerender, container } = render(
+      <TreeList data={[]} notFoundContent={<div data-testid="empty-state">暂无数据</div>} />,
+    )
+    expect(screen.getByTestId('empty-state')).toBeInTheDocument()
+
+    rerender(
+      <TreeList
+        data={createMockData()}
+        notFoundContent={<div data-testid="empty-state">暂无数据</div>}
+      />,
+    )
+    expect(screen.queryByTestId('empty-state')).not.toBeInTheDocument()
+    expect(container.querySelector('.grid-tree-container')).toBeInTheDocument()
+
+    rerender(
+      <TreeList data={[]} notFoundContent={<div data-testid="empty-state">暂无数据</div>} />,
+    )
+    expect(screen.getByTestId('empty-state')).toBeInTheDocument()
+  })
+
   it('should create component with basic props', () => {
     const { container } = render(
       <TreeList data={createMockData()} style={{ width: 500 }} className="custom-tree-list" />,

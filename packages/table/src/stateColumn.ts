@@ -15,7 +15,7 @@ export const columnInitAtom = atom(0, (getter, setter, columns: ColumnType[]) =>
   const hasTreeExpand = columns.every((column) => {
     return !column.enabledExpand
   })
-  if (hasTreeExpand) {
+  if (hasTreeExpand && columns.length > 0) {
     columns[0].enabledExpand = true
   }
   const { getColumnOptionAtomByColumnId } = getter(dataFamilyAtom)
@@ -23,10 +23,12 @@ export const columnInitAtom = atom(0, (getter, setter, columns: ColumnType[]) =>
 
   for (const [columnId, columnOption] of columnMap) {
     columnOption.key = columnId
+    const align = columnOption.align || 'left'
     setter(getColumnOptionAtomByColumnId(columnId), columnOption)
     setter(getColumnStateAtomById(columnId), {
       className: new Set([
-        `gird-table-text-${columnOption.align || 'left'}`,
+        `grid-table-text-${align}`,
+        `gird-table-text-${align}`,
         ...(columnOption.className ? [columnOption.className] : []),
       ]),
       style: {},
@@ -43,9 +45,11 @@ export const columnAddAtom = atom(
 
     const { getColumnOptionAtomByColumnId } = getter(dataFamilyAtom)
     const { getColumnStateAtomById } = getter(basicAtom)
+    const align = column.align || 'left'
     setter(getColumnStateAtomById(columnId), {
       className: new Set([
-        `gird-table-text-${column.align || 'left'}`,
+        `grid-table-text-${align}`,
+        `gird-table-text-${align}`,
         ...(column.className ? [column.className] : []),
       ]),
       style: {},

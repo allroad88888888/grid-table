@@ -1,9 +1,9 @@
 import { VGridTable, IntersectionObserverProvider } from '@grid-table/core'
 import { useAtomValue, useSetAtom, useStore } from '@einfach/react'
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { headerRowIndexListAtom, useBasic } from '@grid-table/basic'
 import { useTableEvents } from './hooks/useTableEvents'
-import { useSticky } from './plugins/sticky/useSticky.optimized'
+import { useSticky } from './plugins/sticky'
 import { useTableClassNameValue } from './hooks'
 import { useAreaSelected } from './plugins/areaSelected'
 import { useCopy } from './plugins/copy/useCopy'
@@ -58,7 +58,9 @@ export const TableExcel = forwardRef<AntdTableRef, AntdTableProps>((props, table
   })
 
   const setOptions = useSetAtom(optionsAtom)
-  setOptions(props)
+  useLayoutEffect(() => {
+    setOptions(props)
+  }, [props, setOptions])
 
   /** 表格事件功能 */
   const tableEvents = useTableEvents()
@@ -214,7 +216,7 @@ export const TableExcel = forwardRef<AntdTableRef, AntdTableProps>((props, table
 
 const TableExcelWrapper = forwardRef<AntdTableRef, AntdTableProps>((props, tableRef) => {
   return (
-    <Provider root={props?.root} store={props.store}>
+    <Provider store={props.store}>
       <TableExcel {...props} ref={tableRef} />
     </Provider>
   )

@@ -83,7 +83,11 @@ export function useCell({
       ...stateStyle,
       ...style,
     } as CSSProperties,
-    className: `${stateClass} ${rowIndex % 2 !== 0 ? 'gird-table-cell-even' : 'gird-table-cell-odd'}`,
+    className: `${stateClass} ${
+      rowIndex % 2 !== 0
+        ? 'grid-table-cell-even gird-table-cell-even'
+        : 'grid-table-cell-odd gird-table-cell-odd'
+    }`,
     ...state,
   }
 }

@@ -4,7 +4,6 @@ import { createStore, Provider as StoreProvider } from '@einfach/react'
 import { type ReactNode } from 'react'
 
 export function Provider({
-  root,
   children,
   store,
 }: {

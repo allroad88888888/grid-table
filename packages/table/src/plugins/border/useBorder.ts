@@ -100,6 +100,7 @@ export function useBorder({
 
     const stickyRightSet = new Set(stickyRightIds)
     const normalColumnIds = columnIdShowList.filter((id) => !stickyRightSet.has(id))
+    if (normalColumnIds.length === 0) return
 
     const atomEntity = getColumnStateAtomById(normalColumnIds[normalColumnIds.length - 1])
 
@@ -114,7 +115,7 @@ export function useBorder({
         style: newStyle,
       }
     })!
-  }, [columnIdShowList, getColumnStateAtomById, setter, showHorizontalBorder])
+  }, [columnIdShowList, stickyRightIds, getColumnStateAtomById, setter, showHorizontalBorder])
 
   // 处理普通行列表最后一行的边框
   useEffect(() => {
@@ -124,6 +125,8 @@ export function useBorder({
 
     const stickyBottomSet = new Set(stickyBottomIds)
     const normalRowIds = rowIdShowList.filter((id) => !stickyBottomSet.has(id))
+    if (normalRowIds.length === 0) return
+
     const atomEntity = getRowStateAtomById(normalRowIds[normalRowIds.length - 1])
 
     return setter(atomEntity, (getter, prevState) => {
@@ -137,7 +140,7 @@ export function useBorder({
         style: newStyle,
       }
     })!
-  }, [rowIdShowList, getRowStateAtomById, setter, showVerticalBorder])
+  }, [rowIdShowList, stickyBottomIds, getRowStateAtomById, setter, showVerticalBorder])
 
   const borderClassName = useMemo(() => {
     const clssName: string[] = []

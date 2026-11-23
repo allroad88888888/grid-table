@@ -1,13 +1,16 @@
+.grid-table-text-left,
 .gird-table-text-left {
   text-align: left;
   justify-content: start;
 }
 
+.grid-table-text-right,
 .gird-table-text-right {
   text-align: right;
   justify-content: end;
 }
 
+.grid-table-text-center,
 .gird-table-text-center {
   text-align: center;
   justify-content: center;

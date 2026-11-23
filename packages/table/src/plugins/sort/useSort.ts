@@ -55,46 +55,52 @@ export function useSort<ItemInfo = Record<string, any>>(
       const sortState = getter(sortStateAtom)
       if (sortState.length === 0) return prev
 
-      // 检查是否有可排序列
-      const sortableFields = sortState.filter((f) => {
-        const opt = getter(getColumnOptionAtomByColumnId(f.columnId))
-        return !!opt?.sorter
-      })
-      if (sortableFields.length === 0) return prev
-
-      const sorted = [...prev]
-
-      sorted.sort((rowIdA, rowIdB) => {
-        for (const field of sortState) {
+      const activeFields = sortState
+        .map((field) => {
           const columnOption = getter(getColumnOptionAtomByColumnId(field.columnId))
-          if (!columnOption?.sorter) continue
+          if (!columnOption?.sorter) return null
+          return {
+            directionMul: field.direction === 'asc' ? 1 : -1,
+            customSorter:
+              typeof columnOption.sorter === 'function'
+                ? (columnOption.sorter as (a: unknown, b: unknown) => number)
+                : null,
+            dataIndex: columnOption.dataIndex,
+          }
+        })
+        .filter((f): f is NonNullable<typeof f> => f !== null)
 
-          const { dataIndex } = columnOption
+      if (activeFields.length === 0) return prev
+
+      // O(N) 预读取行数据与排序键值，避免在比较器中重复调用 Atom getter 和路径解析
+      const entries = prev.map((rowId) => {
+        const rowInfo = getter(getRowInfoAtomByRowId(rowId))
+        const values = activeFields.map((field) =>
+          !field.customSorter && field.dataIndex ? easyGet(rowInfo, field.dataIndex) : undefined,
+        )
+        return { rowId, rowInfo, values }
+      })
+
+      entries.sort((entryA, entryB) => {
+        for (let i = 0; i < activeFields.length; i += 1) {
+          const field = activeFields[i]
           let cmp: number
 
-          if (typeof columnOption.sorter === 'function') {
-            const rowInfoA = getter(getRowInfoAtomByRowId(rowIdA))
-            const rowInfoB = getter(getRowInfoAtomByRowId(rowIdB))
-            if (!rowInfoA || !rowInfoB) continue
-            cmp = (columnOption.sorter as (a: unknown, b: unknown) => number)(rowInfoA, rowInfoB)
+          if (field.customSorter) {
+            if (!entryA.rowInfo || !entryB.rowInfo) continue
+            cmp = field.customSorter(entryA.rowInfo, entryB.rowInfo)
           } else {
-            const valA = dataIndex
-              ? easyGet(getter(getRowInfoAtomByRowId(rowIdA)), dataIndex)
-              : undefined
-            const valB = dataIndex
-              ? easyGet(getter(getRowInfoAtomByRowId(rowIdB)), dataIndex)
-              : undefined
-            cmp = defaultCompare(valA, valB)
+            cmp = defaultCompare(entryA.values[i], entryB.values[i])
           }
 
           if (cmp !== 0) {
-            return field.direction === 'asc' ? cmp : -cmp
+            return cmp * field.directionMul
           }
         }
         return 0
       })
 
-      return sorted
+      return entries.map((entry) => entry.rowId)
     })
   }, [remoteSort, rowIdShowListAtom, store])
 

@@ -13,18 +13,11 @@ export function StickyColumn() {
   const stickyRightColumns = useAtomValue(stickyRightAtom, { store })
   const locale = useAtomValue(localeAtom, { store })
 
-  if (!position) {
-    return null
-  }
-
-  const currentColumnId = position.columnId
-
-  // 判断当前列是否已固定
-  const isLeftFixed = stickyLeftColumns.includes(currentColumnId)
-  const isRightFixed = stickyRightColumns.includes(currentColumnId)
+  const currentColumnId = position?.columnId
 
   // 固定到左边
   const onStickyLeftClick = useCallback(() => {
+    if (!currentColumnId) return
     store.setter(stickyLeftAtom, (prev) => {
       const next = new Set(prev)
       next.add(currentColumnId)
@@ -40,6 +33,7 @@ export function StickyColumn() {
 
   // 固定到右边
   const onStickyRightClick = useCallback(() => {
+    if (!currentColumnId) return
     store.setter(stickyRightAtom, (prev) => {
       const next = new Set(prev)
       next.add(currentColumnId)
@@ -55,6 +49,7 @@ export function StickyColumn() {
 
   // 取消固定
   const onUnstickClick = useCallback(() => {
+    if (!currentColumnId) return
     store.setter(stickyLeftAtom, (prev) => {
       const next = new Set(prev)
       next.delete(currentColumnId)
@@ -66,6 +61,14 @@ export function StickyColumn() {
       return Array.from(next)
     })
   }, [currentColumnId, store])
+
+  if (!position || !currentColumnId) {
+    return null
+  }
+
+  // 判断当前列是否已固定
+  const isLeftFixed = stickyLeftColumns.includes(currentColumnId)
+  const isRightFixed = stickyRightColumns.includes(currentColumnId)
 
   return (
     <>

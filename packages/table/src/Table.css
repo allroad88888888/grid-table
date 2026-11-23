@@ -125,9 +125,11 @@
   background-color: var(--grid-bg-color);
 }
 
+.grid-table-zebra .grid-table-cell-even,
 .grid-table-zebra .gird-table-cell-even {
   background-color: #f6f6f6;
 }
+.grid-table-zebra .grid-table-cell-odd,
 .grid-table-zebra .gird-table-cell-odd {
   background-color: #fff;
 }

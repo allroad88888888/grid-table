@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo } from 'react'
-import type { Store} from '@einfach/react';
+import type { Getter, Store } from '@einfach/react'
 import { atom, useAtomValue, useStore } from '@einfach/react'
-import type { RowId } from '@grid-table/basic'
+import type { ColumnItemState, RowId, RowItemState } from '@grid-table/basic'
 import {
   columnIdShowListAtom,
   columnSizeMapAtom,
@@ -22,10 +22,87 @@ import {
 
 /** 空数组常量，避免重复创建 */
 const EmptyArray: string[] = []
+const EmptyNumberArray: number[] = []
+
+type StickyItemState = ColumnItemState | RowItemState
+
 /**
- * 固定列/行功能的主要逻辑hook
+ * 计算固定元素的位置信息
+ * 若存在尚未写入 sizeMap 的元素则返回 null，等待下次 sizeMap 更新后再应用
+ */
+const calculatePositions = (
+  ids: string[],
+  sizeMap: Map<string, number>,
+  startPosition: number,
+  isReverse: boolean = false,
+): number[] | null => {
+  if (!isReverse) {
+    const positions: number[] = []
+    let currentPosition = startPosition
+
+    for (let i = 0; i < ids.length; i += 1) {
+      const size = sizeMap.get(ids[i])
+      if (size === undefined) {
+        return null
+      }
+      positions.push(currentPosition)
+      currentPosition += size
+    }
+
+    return positions
+  }
+
+  // 反向顺序（右侧/底部固定）：从末尾往前累加偏移量
+  const positions: number[] = new Array(ids.length)
+  let currentPosition = startPosition
+
+  for (let i = ids.length - 1; i >= 0; i -= 1) {
+    const size = sizeMap.get(ids[i])
+    if (size === undefined) {
+      return null
+    }
+    positions[i] = currentPosition
+    currentPosition += size
+  }
+
+  return positions
+}
+
+/**
+ * 创建 sticky 样式更新函数
+ */
+const createStyleUpdater =
+  <T extends StickyItemState>(
+    position: string,
+    positionValue: number,
+    shadowType?: 'left' | 'right',
+  ) =>
+  (_getter: Getter, prevState: T): T => {
+    const newStyle: CSSProperties = {
+      ...prevState.style,
+      [position]: positionValue,
+    }
+
+    const newClass = [...Array.from(prevState.className), `sticky-${position}`]
+
+    if (shadowType === 'left') {
+      newClass.push('sticky-shadow-left')
+    } else if (shadowType === 'right') {
+      newClass.push('sticky-shadow-right')
+    }
+
+    return {
+      ...prevState,
+      style: newStyle,
+      className: new Set(newClass),
+    }
+  }
+
+/**
+ * 固定列/行功能的主要逻辑 hook
  *
  * @param props 固定功能配置参数
+ * @param options 可选的外部 Store
  * @returns 返回固定元素的索引列表
  */
 export function useSticky(
@@ -37,218 +114,166 @@ export function useSticky(
   } = {},
 ) {
   const {
-    /** 底部/右侧固定的ID列表 */
+    /** 底部/右侧固定的 ID 列表 */
     bottomIdList = EmptyArray,
-    /** 顶部/左侧固定的ID列表 */
+    /** 顶部/左侧固定的 ID 列表 */
     topIdList = EmptyArray,
-    /** 固定方向：'column'为固定列，'row'为固定行 */
+    /** 固定方向：'column' 为固定列，'row' 为固定行 */
     direction = 'column',
     /** 顶部固定时的起始空间偏移 */
     topSpace = 0,
     /** 是否启用固定功能并自动排序 */
     fixed = true,
   } = props
+
   const store = useStore({ store: paramStore })
   const { getColumnStateAtomById, getRowStateAtomById } = useBasic(store)
+  const { setter } = store
 
-  const { setter, getter } = store
-
-  /** 是否为行方向的固定（固定行） */
-  const isRow = direction === 'row'
-
-  /** 根据方向选择对应的显示列表atom */
-  const listAtom = isRow ? rowIdShowListAtom : columnIdShowListAtom
-
-  /**
-   * 根据固定方向设置对应的sticky配置参数
-   * - 行方向：设置顶部和底部固定行
-   * - 列方向：设置左侧和右侧固定列
-   */
-  useEffect(() => {
-    if (isRow) {
-      // 行方向固定：底部ID列表对应底部固定行，顶部ID列表对应顶部固定行
-      setter(stickyBottomAtom, bottomIdList)
-      setter(stickyTopAtom, topIdList)
-    } else {
-      // 列方向固定：底部ID列表对应右侧固定列，顶部ID列表对应左侧固定列
-      setter(stickyRightAtom, bottomIdList)
-      setter(stickyLeftAtom, topIdList)
+  const stickyConfig = useMemo(() => {
+    const isRow = direction === 'row'
+    return {
+      isRow,
+      listAtom: isRow ? rowIdShowListAtom : columnIdShowListAtom,
+      sizeMapAtom: isRow ? rowSizeMapAtom : columnSizeMapAtom,
+      getStateAtomByIndex: isRow ? getRowStateAtomById : getColumnStateAtomById,
+      topAtom: isRow ? stickyTopAtom : stickyLeftAtom,
+      bottomAtom: isRow ? stickyBottomAtom : stickyRightAtom,
     }
-  }, [bottomIdList, isRow, setter, topIdList])
+  }, [direction, getColumnStateAtomById, getRowStateAtomById])
 
-  /**
-   * 固定元素的自动排序功能
-   * 将固定的列/行自动排列到列表的开头和结尾
-   */
   useEffect(() => {
-    if (fixed === false) {
-      return
-    }
-    return setter(listAtom, (_getter, prev) => {
-      // 创建当前显示元素的Set，用于快速查找
-      const setIdsList = new Set(prev)
-      // 筛选出实际存在的固定元素
-      const setList = new Set(
-        [...topIdList, ...bottomIdList].filter((index) => {
-          return setIdsList.has(index)
-        }),
-      )
+    const { topAtom, bottomAtom } = stickyConfig
+    setter(bottomAtom, bottomIdList)
+    setter(topAtom, topIdList)
+  }, [bottomIdList, topIdList, setter, stickyConfig])
 
-      // 重新排列：固定在顶部的元素 + 非固定元素 + 固定在底部的元素
-      const newList: RowId[] = [
-        ...topIdList, // 顶部/左侧固定元素
-        ...prev.filter((index) => {
-          // 非固定的中间元素
-          return !setList.has(index)
-        }),
-        ...bottomIdList, // 底部/右侧固定元素
-      ]
+  /** 获取实际的固定元素 ID 列表 */
+  const realTopIds = useAtomValue(
+    StickyConfig[stickyConfig.isRow ? 'rowTop' : 'columnTop'].atomEntity,
+    { store },
+  )
 
-      return newList
-    })
-  }, [bottomIdList, fixed, listAtom, setter, topIdList])
-
-  /** 获取实际的顶部/左侧固定元素ID列表 */
-  const realTopIds = useAtomValue(StickyConfig[isRow ? 'rowTop' : 'columnTop'].atomEntity, {
-    store,
-  })
-  /** 获取实际的底部/右侧固定元素ID列表 */
   const realBottomIds = useAtomValue(
-    StickyConfig[isRow ? 'rowBottom' : 'columnBottom'].atomEntity,
+    StickyConfig[stickyConfig.isRow ? 'rowBottom' : 'columnBottom'].atomEntity,
     { store },
   )
 
   /**
-   * 核心处理函数：为指定类型的元素应用sticky定位样式
-   *
-   * @param type sticky类型（rowTop/rowBottom/columnTop/columnBottom）
-   * @param ids 需要应用sticky的元素ID列表
-   * @returns 清理函数，用于取消sticky效果
+   * 固定元素的自动排序：将固定元素排列到开头和结尾
    */
-  const todo = useCallback(
+  const sortFixedElements = useCallback(() => {
+    if (!fixed) return
+
+    if (realTopIds.length === 0 && realBottomIds.length === 0) {
+      return
+    }
+
+    return setter(stickyConfig.listAtom, (_getter, prev) => {
+      const existingIds = new Set(prev)
+      const allFixedIds = new Set([...realTopIds, ...realBottomIds])
+
+      const validTopIds = realTopIds.filter((id) => existingIds.has(id))
+      const validBottomIds = realBottomIds.filter((id) => existingIds.has(id))
+
+      const newList: RowId[] = [
+        ...validTopIds,
+        ...prev.filter((id) => !allFixedIds.has(id)),
+        ...validBottomIds,
+      ]
+      if (newList.length === prev.length) {
+        for (let i = 0; i < prev.length; i += 1) {
+          if (newList[i] !== prev[i]) {
+            return newList
+          }
+        }
+        return prev
+      }
+      return newList
+    })
+  }, [fixed, stickyConfig.listAtom, setter, realTopIds, realBottomIds])
+
+  useEffect(() => {
+    return sortFixedElements()
+  }, [sortFixedElements])
+
+  /** 监听 sizeMap 的变化 */
+  const sizeMap = useAtomValue(stickyConfig.sizeMapAtom, { store })
+
+  const applyStickyStyles = useCallback(
     (type: StickyType, ids: string[]) => {
-      // 获取对应的CSS定位属性（top/bottom/left/right）
-      const { position } = StickyConfig[type]
-      // 根据方向选择对应的状态获取函数
-      const getStateAtomByIndex = isRow ? getRowStateAtomById : getColumnStateAtomById
-
-      // 根据方向选择对应的尺寸映射表
-      const sizeMapAtom = isRow ? rowSizeMapAtom : columnSizeMapAtom
-      // 判断是否为顶部/左侧固定（非底部/右侧）
-      const isTop = type.indexOf('Bottom') > 0 ? false : true
-
-      // 设置起始位置：顶部/左侧固定考虑topSpace偏移，底部/右侧固定从0开始
-      let startPosition: number = isTop ? topSpace : 0
-      let tempState = ids
-
-      // 底部/右侧固定需要反向处理，确保最后一个元素贴着边缘
-      if (isTop === false) {
-        tempState = [...ids].reverse()
+      if (ids.length === 0) {
+        return () => {}
       }
 
-      // 存储取消函数的列表，用于清理
-      const cancelList: (() => void)[] = []
-      // 存储每个元素的位置列表
-      const positionList: number[] = [startPosition]
+      const { position } = StickyConfig[type]
+      const { getStateAtomByIndex } = stickyConfig
+      const isTop = !type.includes('Bottom')
 
-      // 遍历每个需要固定的元素
-      tempState.forEach((tId, index) => {
-        const atomEntity = getStateAtomByIndex(tId)
-        const sizeMap = getter(sizeMapAtom)
+      const positions = calculatePositions(ids, sizeMap, isTop ? topSpace : 0, !isTop)
+      if (!positions) {
+        return () => {}
+      }
 
-        // 检查元素是否存在尺寸信息
-        if (!sizeMap.has(tId)) {
-          console.error(`can't find index ${tId}`)
-          return
+      const cancelFunctions = ids.map((id, index) => {
+        const atomEntity = getStateAtomByIndex(id)
+        const positionValue = positions[index]
+
+        let shadowType: 'left' | 'right' | undefined
+        if (!stickyConfig.isRow) {
+          if (position === 'left' && index === ids.length - 1) {
+            shadowType = 'right'
+          } else if (position === 'right' && index === 0) {
+            shadowType = 'left'
+          }
         }
 
-        // 为元素设置sticky样式和类名
-        cancelList.push(
-          setter(atomEntity, (getter, prevState) => {
-            // 添加position样式（top/bottom/left/right）
-            const newStyle: CSSProperties = {
-              ...prevState.style,
-              [position]: positionList[index],
-            }
-
-            // 添加sticky相关的CSS类名
-            const newClass = [...Array.from(prevState.className), `sticky-${position}`]
-
-            return {
-              ...prevState,
-              style: newStyle,
-              className: new Set(newClass),
-            }
-          })!,
-        )
-
-        // 累加位置，为下一个元素计算位置
-        startPosition += sizeMap.get(tId)!
-        positionList.push(startPosition)
+        return setter(atomEntity, createStyleUpdater(position, positionValue, shadowType))!
       })
 
-      // 返回清理函数，用于移除所有sticky效果
       return () => {
-        cancelList.forEach((cancel) => {
-          return cancel()
-        })
+        cancelFunctions.forEach((cancel) => cancel())
       }
     },
-    [getColumnStateAtomById, getRowStateAtomById, getter, isRow, setter, topSpace],
+    [stickyConfig, topSpace, setter, sizeMap],
   )
 
-  // 应用顶部/左侧固定效果
   useEffect(() => {
-    return todo(`${direction}Top`, realTopIds)
-  }, [todo, direction, realTopIds])
+    return applyStickyStyles(`${direction}Top`, realTopIds)
+  }, [applyStickyStyles, direction, realTopIds])
 
-  // 应用底部/右侧固定效果
   useEffect(() => {
-    return todo(`${direction}Bottom`, realBottomIds)
-  }, [todo, direction, realBottomIds])
+    return applyStickyStyles(`${direction}Bottom`, realBottomIds)
+  }, [applyStickyStyles, direction, realBottomIds])
 
-  /**
-   * 计算固定元素在表格中的实际索引位置
-   * 用于虚拟滚动等功能需要知道哪些索引位置需要保持可见
-   */
   const stayIndexListAtom = useMemo(() => {
     return atom((getter) => {
-      const showIds = getter(listAtom)
+      const showIds = getter(stickyConfig.listAtom)
+
       if (showIds.length === 0) {
-        return []
+        return EmptyNumberArray
       }
 
-      // 如果启用了自动排序功能
-      if (fixed === true) {
-        return [
-          // 顶部/左侧固定元素的索引（从0开始）
-          ...topIdList.map((t, index) => {
-            return index
-          }),
-          // 底部/右侧固定元素的索引（从末尾开始倒数）
-          ...bottomIdList.map((t, index) => {
-            return showIds.length - 1 - index
-          }),
-        ]
+      if (fixed) {
+        const topIndexes = realTopIds.map((_, index) => index)
+        const bottomIndexes = realBottomIds.map((_, index) => showIds.length - 1 - index)
+        return [...topIndexes, ...bottomIndexes]
       }
 
-      // 如果没有启用自动排序，需要根据实际位置计算索引
-      const tMap = new Map<RowId, number>()
-      showIds.forEach((sId, index) => {
-        tMap.set(sId, index)
+      const indexMap = new Map<RowId, number>()
+      showIds.forEach((id, index) => {
+        indexMap.set(id, index)
       })
-      // 返回所有固定元素的实际索引位置
-      return [...topIdList, ...bottomIdList].map((tId) => {
-        return tMap.get(tId)!
-      })
+
+      return [...realTopIds, ...realBottomIds]
+        .map((id) => indexMap.get(id))
+        .filter((index): index is number => index !== undefined)
     })
-  }, [listAtom])
+  }, [stickyConfig.listAtom, fixed, realTopIds, realBottomIds])
 
-  /** 获取需要保持可见的固定元素索引列表 */
   const stayIndexList = useAtomValue(stayIndexListAtom, { store })
 
   return {
-    /** 固定元素的索引列表，用于虚拟滚动等功能 */
     stayIndexList,
   }
 }

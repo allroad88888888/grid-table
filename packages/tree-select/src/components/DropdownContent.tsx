@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from 'react'
+import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import type { GridTreeProps } from '@grid-tree/core'
 import GridTree from '@grid-tree/core'
 import { TreeContent } from './TreeContent'
@@ -50,6 +50,29 @@ export interface DropdownContentProps {
   treeProps?: Partial<Omit<GridTreeProps, 'relation'>>
 }
 
+type DropdownItemContextValue = {
+  nodeMap: Map<string, TreeNode>
+  selectedValue: string | string[]
+  multiple: boolean
+  onSelect: (id: string, node: TreeNode) => void
+  renderCheckbox?: DropdownContentProps['renderCheckbox']
+  renderSelectedIcon?: DropdownContentProps['renderSelectedIcon']
+  renderItem?: DropdownContentProps['renderItem']
+}
+
+const DropdownItemContext = createContext<DropdownItemContextValue | null>(null)
+
+/**
+ * 稳定的节点内容包装组件，避免在渲染期动态创建组件类型导致子树反复卸载重建
+ */
+function DropdownTreeContent({ id }: { id: string }) {
+  const context = useContext(DropdownItemContext)
+  if (!context) {
+    return null
+  }
+  return <TreeContent id={id} {...context} />
+}
+
 /**
  * 下拉框内容组件
  * 负责渲染树形结构的下拉内容
@@ -68,11 +91,6 @@ export function DropdownContent({
   renderItem,
   treeProps,
 }: DropdownContentProps) {
-  // 空数据处理
-  if (treeNodes.length === 0) {
-    return <div className="tree-select-empty">{notFoundContent}</div>
-  }
-
   /**
    * 合并 GridTree 配置
    */
@@ -97,24 +115,35 @@ export function DropdownContent({
     }
   }, [treeRelation, dropdownMaxHeight, treeProps])
 
-  /**
-   * 内容组件包装器
-   * 为GridTree提供统一的内容组件接口
-   */
-  const ContentComponent = ({ id }: { id: string }) => {
-    return (
-      <TreeContent
-        id={id}
-        nodeMap={nodeMap}
-        selectedValue={selectedValue}
-        multiple={multiple}
-        onSelect={onNodeSelect}
-        renderCheckbox={renderCheckbox}
-        renderSelectedIcon={renderSelectedIcon}
-        renderItem={renderItem}
-      />
-    )
+  const itemContextValue = useMemo<DropdownItemContextValue>(
+    () => ({
+      nodeMap,
+      selectedValue,
+      multiple,
+      onSelect: onNodeSelect,
+      renderCheckbox,
+      renderSelectedIcon,
+      renderItem,
+    }),
+    [
+      nodeMap,
+      selectedValue,
+      multiple,
+      onNodeSelect,
+      renderCheckbox,
+      renderSelectedIcon,
+      renderItem,
+    ],
+  )
+
+  // 空数据处理（放在所有 Hooks 之后，保证渲染周期内 Hooks 顺序一致）
+  if (treeNodes.length === 0) {
+    return <div className="tree-select-empty">{notFoundContent}</div>
   }
 
-  return <GridTree {...gridTreeProps} ContentComponent={ContentComponent} />
+  return (
+    <DropdownItemContext.Provider value={itemContextValue}>
+      <GridTree {...gridTreeProps} ContentComponent={DropdownTreeContent} />
+    </DropdownItemContext.Provider>
+  )
 }

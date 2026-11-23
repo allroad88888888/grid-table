@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Options } from './option'
 import { useDoRender } from '../utils/useDoRender'
 import type { UseVScrollProps } from './type'
 import { useTransition } from './useTransition'
 import { binarySearchGte } from '../utils/binarySearch'
 
-export function useVScroll(props: UseVScrollProps) {
+export function useVScrollCore(
+  props: UseVScrollProps,
+  useScheduleScroll: (
+    triggerRender: () => void,
+    direction: 'row' | 'column',
+  ) => (event: Event) => void,
+) {
   const { itemCount, overscanCount = 10, calcItemSize, onItemsRendered, direction = 'row' } = props
 
   const length = direction === 'row' ? props.height : props.width
@@ -14,13 +20,12 @@ export function useVScroll(props: UseVScrollProps) {
 
   const { stateProp } = Options[direction]
 
-  const [realOverCount] = useState(overscanCount)
-
   const doRender = useDoRender()
-  const { current: stateCurrent } = useRef({
+  const stateRef = useRef({
     stateScrollTop: 0,
     stateScrollLeft: 0,
   })
+  const currentScrollOffset = stateRef.current[stateProp]
 
   const { totalLength, sizeList } = useMemo(() => {
     const tempListSize = [0]
@@ -37,31 +42,27 @@ export function useVScroll(props: UseVScrollProps) {
   }, [itemCount, calcItemSize])
 
   const { startIndex, endIndex } = useMemo(() => {
-
-    if (!itemCount||length===0) {
+    if (!itemCount || length === 0) {
       return {
         startIndex: -1,
         endIndex: -1,
       }
     }
-    
-    const visibleStartIndex = binarySearchGte(sizeList, stateCurrent[stateProp])
+
+    const visibleStartIndex = binarySearchGte(sizeList, currentScrollOffset)
 
     let visibleEndIndex: number
-    if (stateCurrent[stateProp] + length >= totalLength) {
+    if (currentScrollOffset + length >= totalLength) {
       visibleEndIndex = sizeList.length
     } else {
-      visibleEndIndex = binarySearchGte(sizeList, stateCurrent[stateProp] + length)
+      visibleEndIndex = binarySearchGte(sizeList, currentScrollOffset + length)
     }
 
-    const res = {
-      startIndex: Math.max(0, visibleStartIndex - realOverCount),
-      endIndex: Math.min(itemCount, visibleEndIndex + realOverCount),
+    return {
+      startIndex: Math.max(0, visibleStartIndex - overscanCount),
+      endIndex: Math.min(itemCount, visibleEndIndex + overscanCount),
     }
-    return res
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stateCurrent[stateProp], itemCount, length, realOverCount, calcItemSize])
- 
+  }, [currentScrollOffset, itemCount, length, overscanCount, sizeList, totalLength])
 
   useEffect(() => {
     if (onItemsRendered && startIndex >= 0) {
@@ -72,24 +73,26 @@ export function useVScroll(props: UseVScrollProps) {
     }
   })
 
-  const tickingRef = useRef(false)
-
-  const scrollHandler = useCallback(() => {
-    tickingRef.current = false
-
+  const triggerRender = useCallback(() => {
     startTransition(doRender)
-  }, [])
-  const onScroll = useCallback((event: Event) => {
-    const { scrollTop, scrollLeft } = event.currentTarget as Element
-    const prevValue = stateCurrent[stateProp]
-    stateCurrent.stateScrollTop = Math.max(scrollTop, 0)
-    stateCurrent.stateScrollLeft = Math.max(scrollLeft, 0)
-    // 仅当本方向的偏移量实际变化时才触发渲染
-    if (stateCurrent[stateProp] !== prevValue && tickingRef.current === false) {
-      requestAnimationFrame(scrollHandler)
-      tickingRef.current = true
-    }
-  }, [scrollHandler, stateProp])
+  }, [doRender, startTransition])
+
+  const scheduleScroll = useScheduleScroll(triggerRender, direction)
+
+  const onScroll = useCallback(
+    (event: Event) => {
+      const { scrollTop, scrollLeft } = event.currentTarget as Element
+      const prevValue = stateRef.current[stateProp]
+      stateRef.current.stateScrollTop = Math.max(scrollTop, 0)
+      stateRef.current.stateScrollLeft = Math.max(scrollLeft, 0)
+
+      // 仅当本方向的偏移量实际变化时才触发渲染调度
+      if (stateRef.current[stateProp] !== prevValue) {
+        scheduleScroll(event)
+      }
+    },
+    [scheduleScroll, stateProp],
+  )
 
   const showIndexList = useMemo(() => {
     if (!props.stayIndexList) {
@@ -111,4 +114,24 @@ export function useVScroll(props: UseVScrollProps) {
     showIndexList,
     isPending,
   }
+}
+
+function useRafSchedule(triggerRender: () => void) {
+  const tickingRef = useRef(false)
+
+  const rafCallback = useCallback(() => {
+    tickingRef.current = false
+    triggerRender()
+  }, [triggerRender])
+
+  return useCallback(() => {
+    if (!tickingRef.current) {
+      requestAnimationFrame(rafCallback)
+      tickingRef.current = true
+    }
+  }, [rafCallback])
+}
+
+export function useVScroll(props: UseVScrollProps) {
+  return useVScrollCore(props, useRafSchedule)
 }

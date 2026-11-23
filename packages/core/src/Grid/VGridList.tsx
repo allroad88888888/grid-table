@@ -13,7 +13,8 @@ export const VGridList = forwardRef<VGridListRef, VGridListProps>((props, gridRe
   const { style, className, tag = 'div', 'data-testid': dataTestId, scrollRef } = props
   const { baseSize, children } = props
 
-  const ref = scrollRef || useRef<HTMLDivElement>(null)
+  const internalRef = useRef<HTMLDivElement>(null)
+  const ref = scrollRef || internalRef
   const { width, height } = useAutoSizer(ref)
 
   const { onScroll, totalLength, sizeList, showIndexList, isPending } = useVScroll({
@@ -34,13 +35,19 @@ export const VGridList = forwardRef<VGridListRef, VGridListProps>((props, gridRe
   })
   const Children = children
 
+  const onScrollRef = useRef(onScroll)
+  onScrollRef.current = onScroll
+
   useEffect(() => {
-    if (!ref.current) {
+    const el = ref.current
+    if (!el) {
       return
     }
 
-    ref.current.addEventListener('scroll', onScroll, { passive: true })
-  }, [])
+    const handler = (event: Event) => onScrollRef.current(event)
+    el.addEventListener('scroll', handler, { passive: true })
+    return () => el.removeEventListener('scroll', handler)
+  }, [ref])
 
   const Tag = tag
 
