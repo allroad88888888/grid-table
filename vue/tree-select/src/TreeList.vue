@@ -3,6 +3,7 @@ import GridTree, { type GridTreeExpose } from '@grid-tree-vue/core'
 import { computed, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from 'vue'
 import TreeContent from './components/TreeContent.vue'
 import { useSelection } from './hooks/useSelection'
+import { useTreeListNavigation } from './hooks/useTreeListNavigation'
 import type { SelectValue, TreeListProps, TreeNode } from './types'
 import {
   buildNodeMaps,
@@ -31,6 +32,7 @@ const lazyChildrenVersion = shallowRef(0)
 
 const rawTreeNodes = computed<TreeNode[]>(() => {
   void lazyChildrenVersion.value
+  void props.precomputedMaps
   if (props.data) {
     return props.data
   }
@@ -42,13 +44,22 @@ const rawTreeNodes = computed<TreeNode[]>(() => {
 })
 
 const maps = computed(() => {
+  if (props.precomputedMaps) {
+    return props.precomputedMaps
+  }
   void lazyChildrenVersion.value
   return buildNodeMaps(rawTreeNodes.value)
 })
 const nodeMap = computed(() => maps.value.nodeMap)
 const parentMap = computed(() => maps.value.parentMap)
 const searchTextMap = computed(() => maps.value.searchTextMap)
-const asyncParentIds = computed(() => maps.value.asyncParentIds)
+const asyncParentIds = computed(() => {
+  const fromNodes = maps.value.asyncParentIds
+  const fromTreeProps = props.treeProps?.asyncParentIds
+  if (!fromTreeProps || fromTreeProps.length === 0) return fromNodes
+  if (fromNodes.length === 0) return fromTreeProps
+  return Array.from(new Set([...fromNodes, ...fromTreeProps]))
+})
 
 const inputKeyword = shallowRef(props.searchValue ?? '')
 const debouncedKeyword = shallowRef(props.searchValue ?? '')
@@ -97,6 +108,8 @@ const onSearchInput = (event: Event) => {
 }
 
 const visibleTreeNodes = computed<TreeNode[]>(() => {
+  void lazyChildrenVersion.value
+  void props.precomputedMaps
   if (!debouncedKeyword.value.trim()) {
     return rawTreeNodes.value
   }
@@ -109,6 +122,8 @@ const visibleTreeNodes = computed<TreeNode[]>(() => {
 })
 
 const treeRelation = computed(() => {
+  void lazyChildrenVersion.value
+  void props.precomputedMaps
   const showRoot = props.treeProps?.showRoot ?? false
   const root = props.treeProps?.root || '_ROOT'
   return convertNodesToRelation(visibleTreeNodes.value, showRoot, root)
@@ -140,115 +155,33 @@ const handleTreeLoadData = computed(() => {
     const targetNode = nodeMap.value.get(id)
     if (!targetNode) return
     const loaded = await props.loadData!(targetNode)
-    if (Array.isArray(loaded)) {
-      targetNode.children = loaded
-      if (loaded.length === 0) {
-        targetNode.isLeaf = true
+    // 当由上层 TreeSelect 通过 precomputedMaps 统一管理索引与懒加载写入时，避免二次重复写入 node.children
+    if (!props.precomputedMaps) {
+      if (Array.isArray(loaded)) {
+        targetNode.children = loaded
+        if (loaded.length === 0) {
+          targetNode.isLeaf = true
+        }
       }
+      lazyChildrenVersion.value += 1
+      triggerRef(lazyChildrenVersion)
     }
-    lazyChildrenVersion.value += 1
-    triggerRef(lazyChildrenVersion)
   }
 })
 
+const effectiveTreeLoadData = computed(() => {
+  if (handleTreeLoadData.value) return handleTreeLoadData.value
+  return props.treeProps?.loadData
+})
 const gridTreeRef = ref<GridTreeExpose | null>(null)
-const activeId = shallowRef<string>('')
-
-const findNextEnabledId = (
-  showIds: readonly string[],
-  startIndex: number,
-  step: 1 | -1,
-): string | undefined => {
-  const len = showIds.length
-  if (len === 0) return undefined
-  const map = nodeMap.value
-  let idx = startIndex
-  for (let count = 0; count < len; count += 1) {
-    idx = (idx + step + len) % len
-    const candidateId = showIds[idx]
-    const candidateNode = map.get(candidateId)
-    if (!candidateNode?.disabled) {
-      return candidateId
-    }
-  }
-  return undefined
-}
-
-/**
- * 全键盘无障碍导航处理器（供自身与上层 TreeSelect 复用）
- * 支持 ArrowDown / ArrowUp / ArrowRight / ArrowLeft / Enter
- */
-const handleKeyDown = (event: KeyboardEvent): boolean => {
-  const tree = gridTreeRef.value
-  if (!tree) return false
-  const showIds = tree.getShowIds()
-  if (showIds.length === 0) return false
-
-  const currentIdx = activeId.value ? showIds.indexOf(activeId.value) : -1
-
-  if (event.key === 'ArrowDown') {
-    event.preventDefault()
-    const nextId = findNextEnabledId(showIds, currentIdx < 0 ? -1 : currentIdx, 1)
-    if (nextId) {
-      activeId.value = nextId
-      tree.scrollTo(nextId, { logicalPosition: 'nearest' })
-    }
-    return true
-  }
-
-  if (event.key === 'ArrowUp') {
-    event.preventDefault()
-    const prevId = findNextEnabledId(showIds, currentIdx < 0 ? 0 : currentIdx, -1)
-    if (prevId) {
-      activeId.value = prevId
-      tree.scrollTo(prevId, { logicalPosition: 'nearest' })
-    }
-    return true
-  }
-
-  if (event.key === 'ArrowRight' && activeId.value) {
-    const collapsedState = tree.isNodeCollapsed(activeId.value)
-    if (collapsedState === true) {
-      event.preventDefault()
-      void tree.toggleItem(activeId.value)
-      return true
-    }
-    if (collapsedState === false && currentIdx >= 0 && currentIdx + 1 < showIds.length) {
-      event.preventDefault()
-      const firstChildId = showIds[currentIdx + 1]
-      activeId.value = firstChildId
-      tree.scrollTo(firstChildId, { logicalPosition: 'nearest' })
-      return true
-    }
-  }
-
-  if (event.key === 'ArrowLeft' && activeId.value) {
-    const collapsedState = tree.isNodeCollapsed(activeId.value)
-    if (collapsedState === false) {
-      event.preventDefault()
-      tree.collapseItem(activeId.value)
-      return true
-    }
-    const parentId = tree.getParentId(activeId.value)
-    if (parentId && parentId !== (props.treeProps?.root ?? '_ROOT')) {
-      event.preventDefault()
-      activeId.value = parentId
-      tree.scrollTo(parentId, { logicalPosition: 'nearest' })
-      return true
-    }
-  }
-
-  if (event.key === 'Enter' && activeId.value) {
-    const node = nodeMap.value.get(activeId.value)
-    if (node && !node.disabled) {
-      event.preventDefault()
-      handleSelect(activeId.value, node)
-      return true
-    }
-  }
-
-  return false
-}
+const { activeId, handleKeyDown } = useTreeListNavigation({
+  gridTreeRef,
+  nodeMap,
+  visibleTreeNodes,
+  debouncedKeyword,
+  rootId: () => props.treeProps?.root ?? '_ROOT',
+  onSelect: handleSelect,
+})
 
 defineExpose({
   scrollTo: (id: string, options?: Parameters<GridTreeExpose['scrollTo']>[1]) =>
@@ -274,7 +207,6 @@ defineExpose({
         :value="inputKeyword"
         :placeholder="searchPlaceholder"
         @input="onSearchInput"
-        @keydown="handleKeyDown"
       />
     </div>
 
@@ -285,23 +217,24 @@ defineExpose({
     <GridTree
       v-else
       ref="gridTreeRef"
+      v-bind="treeProps"
       :relation="treeRelation"
       :async-parent-ids="asyncParentIds"
-      :load-data="handleTreeLoadData"
+      :load-data="effectiveTreeLoadData"
       :root="treeProps?.root ?? '_ROOT'"
       :show-root="treeProps?.showRoot ?? false"
       :expend-level="resolvedExpandLevel"
+      :expand-level="resolvedExpandLevel"
       :min-length-expand-all="treeProps?.minLengthExpandAll ?? 100"
       :is-tiling="treeProps?.isTiling ?? false"
       :size="treeProps?.size ?? 32"
       :level-size="treeProps?.levelSize ?? 20"
       :overscan-count="treeProps?.overscanCount ?? 10"
-      :stay-ids="treeProps?.stayIds"
       :tag="treeProps?.tag ?? 'ul'"
       :item-tag="treeProps?.itemTag ?? 'li'"
-      :fallback-height="maxHeight"
-      class-name="tree-select-tree"
-      :style="{ maxHeight: `${maxHeight}px` }"
+      :fallback-height="treeProps?.fallbackHeight ?? maxHeight"
+      :class-name="treeProps?.className ? `tree-select-tree ${treeProps.className}` : 'tree-select-tree'"
+      :style="{ maxHeight: `${maxHeight}px`, ...treeProps?.style }"
     >
       <template #default="{ id }">
         <TreeContent

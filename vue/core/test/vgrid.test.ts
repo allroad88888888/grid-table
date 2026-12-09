@@ -2,12 +2,15 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import {
+  binarySearchGt,
   binarySearchGte,
   buildCompactedGridTracks,
   buildCumulativeSizeList,
+  computeAxisScrollOffset,
   computeVisibleRange,
   VGridList,
   VGridTable,
+  type VGridTableExpose,
 } from '../src'
 import Data100kDemo from '../src/example/Data100kDemo.vue'
 import TreeSelectDemo from '../src/example/TreeSelectDemo.vue'
@@ -68,11 +71,15 @@ describe('@grid-table-vue/core', () => {
 
     const tableEl = wrapper.find('[role="table"]').element as HTMLDivElement
     mockElementViewport(tableEl, 400, 200)
-    const vm = wrapper.vm as unknown as {
-      scrollTo: (opts: { rowIndex?: number; columnIndex?: number; logicalPosition?: 'start' }) => void
-    }
+    const vm = wrapper.vm as unknown as VGridTableExpose
     await wrapper.setProps({ sizeVersion: 1 })
     await nextTick()
+
+    expect(vm.rowSizeList.length).toBe(1001)
+    expect(vm.columnSizeList.length).toBe(1001)
+    expect(vm.theadSizeList.length).toBeGreaterThanOrEqual(2)
+    expect(vm.theadHeight).toBeGreaterThan(0)
+    expect(vm.tbodyViewportHeight).toBeGreaterThan(0)
 
     const renderedCells = wrapper.findAll('[data-vgrid-cell]')
     expect(renderedCells.length).toBeGreaterThan(0)
@@ -85,10 +92,64 @@ describe('@grid-table-vue/core', () => {
     tableEl.scrollTo = scrollSpy
     vm.scrollTo({ rowIndex: 500, columnIndex: 200, logicalPosition: 'start' })
     expect(scrollSpy).toHaveBeenCalledWith({
-      top: 500 * 32 - 38,
+      top: 500 * 32,
       left: 200 * 100,
       behavior: 'auto',
     })
+  })
+
+  it('handles overscan=0 ±1px boundaries, header-aware scrollTo nearest, and per-axis sizeVersion isolation', async () => {
+    const { sizeList, totalLength } = buildCumulativeSizeList(10, () => 40)
+    expect(binarySearchGt(sizeList, 1)).toBe(1)
+
+    // P1 回归：行高 40、视口 20、滚动 1px、overscan=0 时，第 0 行覆盖整个视口不可为空
+    expect(computeVisibleRange(sizeList, totalLength, 1, 20, 0, 10)).toEqual({
+      startIndex: 0,
+      endIndex: 1,
+    })
+    expect(computeVisibleRange(sizeList, totalLength, 39, 20, 0, 10)).toEqual({
+      startIndex: 0,
+      endIndex: 2,
+    })
+    expect(computeVisibleRange(sizeList, totalLength, 40, 20, 0, 10)).toEqual({
+      startIndex: 1,
+      endIndex: 2,
+    })
+
+    // scrollTo 带表头高度（viewport=200, thead=40 => tbody 可视高度 160）：
+    // 行 4 位于 [160, 200)，在 scrollTop=0 时刚好在视口下方，nearest 应滚到 40 而非 0
+    expect(computeAxisScrollOffset(sizeList, 4, 200, 0, 40, 'nearest')).toBe(40)
+    expect(computeAxisScrollOffset(sizeList, 4, 200, 0, 40, 'start')).toBe(160)
+    expect(computeAxisScrollOffset(sizeList, 4, 200, 0, 40, 'end')).toBe(40)
+
+    // 目标行高于视口（300 > 160）：
+    // 1) 视口已完全位于该行内时保持 70 不来回跳动
+    expect(computeAxisScrollOffset([0, 300, 600], 0, 200, 70, 40, 'nearest')).toBe(70)
+    // 2) 目标行 [200, 500) 从 100 靠近上边缘时应停靠较近的 200（而非较远的 340），从 450 应停靠 340
+    expect(computeAxisScrollOffset([0, 200, 500, 700], 1, 200, 100, 40, 'nearest')).toBe(200)
+    expect(computeAxisScrollOffset([0, 200, 500, 700], 1, 200, 200, 40, 'nearest')).toBe(200)
+    expect(computeAxisScrollOffset([0, 200, 500, 700], 1, 200, 450, 40, 'nearest')).toBe(340)
+
+    // 分轴失效：修改 columnSizeVersion 不应触发 rowCalcSize 重算
+    const rowCalc = vi.fn(() => 36)
+    const colCalc = vi.fn(() => 100)
+    const wrapper = mount(VGridTable, {
+      props: {
+        rowCount: 200,
+        columnCount: 5,
+        rowCalcSize: rowCalc,
+        columnCalcSize: colCalc,
+        rowSizeVersion: 0,
+        columnSizeVersion: 0,
+      },
+    })
+    const initialRowCalls = rowCalc.mock.calls.length
+    expect(initialRowCalls).toBe(200)
+
+    await wrapper.setProps({ columnSizeVersion: 1 })
+    await nextTick()
+    expect(rowCalc.mock.calls.length).toBe(initialRowCalls)
+    expect(colCalc.mock.calls.length).toBeGreaterThan(5)
   })
 
   it('supports Vue scoped slots (#headerCell / #bodyCell) and reactive slot updates', async () => {

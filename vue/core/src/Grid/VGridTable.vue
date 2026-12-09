@@ -20,6 +20,11 @@ const props = withDefaults(
     rowStayIndexList?: readonly number[]
     columnStayIndexList?: readonly number[]
     sizeVersion?: number
+    /**
+     * 按轴独立失效版本号（优先于 sizeVersion，避免改列宽触发全量行高重算）
+     */
+    rowSizeVersion?: number
+    columnSizeVersion?: number
     speedThreshold?: number
     idleDelay?: number
     enableSpeedDelay?: boolean
@@ -42,6 +47,11 @@ const props = withDefaults(
      * 内层插槽内容只要 cellMemoKey 未变即完全跳过插槽执行与 DOM diff！
      */
     cellMemoKey?: (rowIndex: number, columnIndex: number) => unknown
+    tableRole?: 'table' | 'grid'
+    ariaLabel?: string
+    ariaRowcount?: number
+    ariaColcount?: number
+    ariaActivedescendant?: string
   }>(),
   {
     theadRowCount: 1,
@@ -76,9 +86,7 @@ watch([width, height], ([w, h]) => {
 })
 
 const theadInfo = computed(() => {
-  if (props.sizeVersion !== undefined) {
-    void props.sizeVersion
-  }
+  void (props.rowSizeVersion ?? props.sizeVersion ?? 0)
   return buildCumulativeSizeList(props.theadRowCount, props.theadRowCalcSize)
 })
 
@@ -91,7 +99,7 @@ const yScroll = useVScroll({
   itemCount: () => props.rowCount,
   viewportLength: tbodyViewportHeight,
   calcItemSize: (index) => props.rowCalcSize(index),
-  sizeVersion: () => props.sizeVersion ?? 0,
+  sizeVersion: () => props.rowSizeVersion ?? props.sizeVersion ?? 0,
   overscanCount: () => props.overRowCount,
   direction: 'row',
   stayIndexList: () => props.rowStayIndexList,
@@ -104,7 +112,7 @@ const xScroll = useVScroll({
   itemCount: () => props.columnCount,
   viewportLength: width,
   calcItemSize: (index) => props.columnCalcSize(index),
-  sizeVersion: () => props.sizeVersion ?? 0,
+  sizeVersion: () => props.columnSizeVersion ?? props.sizeVersion ?? 0,
   overscanCount: () => props.overColumnCount,
   direction: 'column',
   stayIndexList: () => props.columnStayIndexList,
@@ -312,13 +320,22 @@ defineExpose({
   scrollTo,
   visibleRowIndices: computed(() => yScroll.showIndexList.value),
   visibleColumnIndices: computed(() => xScroll.showIndexList.value),
+  rowSizeList: computed(() => yScroll.sizeList.value),
+  columnSizeList: computed(() => xScroll.sizeList.value),
+  theadSizeList,
+  theadHeight,
+  tbodyViewportHeight,
 })
 </script>
 
 <template>
   <div
     ref="gridEl"
-    role="table"
+    :role="tableRole ?? 'table'"
+    :aria-label="ariaLabel"
+    :aria-rowcount="ariaRowcount"
+    :aria-colcount="ariaColcount"
+    :aria-activedescendant="ariaActivedescendant"
     data-vgrid-table=""
     tabindex="0"
     class="v-grid-table"
@@ -338,6 +355,8 @@ defineExpose({
         name="theadCells"
         :row-index-list="theadRowIndexList"
         :column-index-list="xScroll.showIndexList.value"
+        :column-size-list="xScroll.sizeList.value"
+        :thead-size-list="theadSizeList"
         :get-cell-style-by-index="getTheadCellStyle"
         :get-span-head-style="getTheadSpanCellStyle"
       />
@@ -391,6 +410,10 @@ defineExpose({
         name="tbodyCells"
         :row-index-list="yScroll.showIndexList.value"
         :column-index-list="xScroll.showIndexList.value"
+        :row-size-list="yScroll.sizeList.value"
+        :column-size-list="xScroll.sizeList.value"
+        :thead-height="theadHeight"
+        :tbody-viewport-height="tbodyViewportHeight"
         :get-cell-style-by-index="getTbodyCellStyle"
       />
       <template v-else>

@@ -35,6 +35,13 @@ export interface RenderNodeItemParams {
   onSelect: (id: string, node: TreeNode) => void
 }
 
+export interface PrecomputedTreeNodeMaps {
+  nodeMap: Map<string, TreeNode>
+  parentMap: Map<string, string>
+  searchTextMap: Map<string, string>
+  asyncParentIds: string[]
+}
+
 export interface TreeListProps {
   data?: TreeNode[]
   relation?: TreeRelation
@@ -69,9 +76,13 @@ export interface TreeListProps {
   renderSelectedIcon?: (params: RenderNodeCheckParams) => VNodeChild
   renderItem?: (params: RenderNodeItemParams) => VNodeChild
   treeProps?: Partial<Omit<GridTreeProps, 'relation'>>
+  /**
+   * @internal 由上层 TreeSelect 透传已预构建的节点索引，避免十万节点重复遍历
+   */
+  precomputedMaps?: PrecomputedTreeNodeMaps
 }
 
-export interface TreeSelectProps extends TreeListProps {
+export interface TreeSelectProps extends Omit<TreeListProps, 'precomputedMaps'> {
   /** 控制下拉菜单显隐（支持 v-model:open） */
   open?: boolean
   defaultOpen?: boolean

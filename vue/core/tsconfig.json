@@ -6,6 +6,8 @@
       "@grid-table-vue/core/style.css": ["./dist/style.css"],
       "@grid-table-vue/core": ["./src/index.ts"],
       "@grid-table-vue/basic": ["../basic/src/index.ts"],
+      "@grid-table-vue/paste": ["../paste/src/index.ts"],
+      "@grid-table-vue/view": ["../table/src/index.ts"],
       "@grid-tree-vue/core": ["../tree/src/index.ts"],
       "@grid-tree-vue/select": ["../tree-select/src/index.ts"]
     }

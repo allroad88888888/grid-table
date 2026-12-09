@@ -1,0 +1,46 @@
+/* 行内单元格编辑态样式（归属 edit 插件模块） */
+.gtv-wrapper:focus {
+  outline: none;
+}
+
+.gtv-cell-editing {
+  padding: 0 !important;
+  z-index: 6 !important;
+  outline: 2px solid var(--gtv-primary);
+  outline-offset: -2px;
+  background: #ffffff !important;
+}
+
+.gtv-cell-editing .gtv-cell-inner {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+
+.gtv-inline-editor-input {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 8px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.gtv-editor-align-center {
+  text-align: center;
+}
+
+.gtv-editor-align-right {
+  text-align: right;
+}
+
+.gtv-inline-editor-error {
+  background: #fef2f2;
+  box-shadow: inset 0 0 0 2px #ef4444;
+  color: #991b1b;
+}

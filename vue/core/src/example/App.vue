@@ -4,8 +4,9 @@ import BasicTableDemo from './BasicTableDemo.vue'
 import Data100kDemo from './Data100kDemo.vue'
 import MillionStickyDemo from './MillionStickyDemo.vue'
 import TreeSelectDemo from './TreeSelectDemo.vue'
+import ViewPluginsDemo from './ViewPluginsDemo.vue'
 
-const activeTab = ref<'basic' | 'tree' | '100k' | 'matrix'>('basic')
+const activeTab = ref<'view' | 'basic' | 'tree' | '100k' | 'matrix'>('view')
 </script>
 
 <template>
@@ -13,6 +14,13 @@ const activeTab = ref<'basic' | 'tree' | '100k' | 'matrix'>('basic')
     <nav class="top-nav">
       <div class="brand">GridTable & GridTree Vue 3 Playground</div>
       <div class="nav-tabs">
+        <button
+          type="button"
+          :class="['tab-btn', { active: activeTab === 'view' }]"
+          @click="activeTab = 'view'"
+        >
+          🧩 高级插件表格 @grid-table-vue/view（选区 / 复制 / 合并 / 筛选 / 树表）
+        </button>
         <button
           type="button"
           :class="['tab-btn', { active: activeTab === 'basic' }]"
@@ -45,7 +53,8 @@ const activeTab = ref<'basic' | 'tree' | '100k' | 'matrix'>('basic')
     </nav>
 
     <main class="stage-body">
-      <BasicTableDemo v-if="activeTab === 'basic'" />
+      <ViewPluginsDemo v-if="activeTab === 'view'" />
+      <BasicTableDemo v-else-if="activeTab === 'basic'" />
       <TreeSelectDemo v-else-if="activeTab === 'tree'" />
       <Data100kDemo v-else-if="activeTab === '100k'" />
       <MillionStickyDemo v-else />

@@ -11,6 +11,16 @@
     [
       "@grid-tree/core",
       "@grid-tree/select"
+    ],
+    [
+      "@grid-table-vue/core",
+      "@grid-table-vue/basic",
+      "@grid-table-vue/paste",
+      "@grid-table-vue/view"
+    ],
+    [
+      "@grid-tree-vue/core",
+      "@grid-tree-vue/select"
     ]
   ],
   "linked": [],

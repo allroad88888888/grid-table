@@ -1,0 +1,62 @@
+{
+  "name": "@grid-table-vue/paste",
+  "version": "0.1.0",
+  "description": "Clipboard paste parsing, TSV/CSV/HTML table conversion, and async column formatter composables for Vue 3",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "license": "MIT",
+  "author": "allroad88888888@vip.qq.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/allroad88888888/grid-table.git",
+    "directory": "vue/paste"
+  },
+  "homepage": "https://github.com/allroad88888888/grid-table#readme",
+  "bugs": {
+    "url": "https://github.com/allroad88888888/grid-table/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "vue",
+    "vue3",
+    "clipboard",
+    "paste",
+    "excel",
+    "tsv",
+    "csv",
+    "table",
+    "typescript"
+  ],
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "vue": ">=3.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.4.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8",
+    "vue": "^3.5.13"
+  }
+}

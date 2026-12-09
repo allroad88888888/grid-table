@@ -1,0 +1,275 @@
+.gtv-wrapper {
+  --gtv-bg: #ffffff;
+  --gtv-head-bg: #f8fafc;
+  --gtv-head-hover-bg: #f1f5f9;
+  --gtv-border: #e2e8f0;
+  --gtv-text: #1e293b;
+  --gtv-head-text: #334155;
+  --gtv-stripe-bg: #f8fafc;
+  --gtv-hover-bg: #f1f5f9;
+  --gtv-selected-bg: #eff6ff;
+  --gtv-area-bg: rgba(59, 130, 246, 0.14);
+  --gtv-area-border: #2563eb;
+  --gtv-copy-border: #2563eb;
+  --gtv-focus-outline: #1d4ed8;
+  --gtv-primary: #2563eb;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--gtv-bg);
+  border: 1px solid var(--gtv-border);
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--gtv-text);
+  box-sizing: border-box;
+}
+
+.gtv-wrapper.gtv-resizing {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.gtv-wrapper.gtv-area-selecting .v-grid-tbody {
+  user-select: none;
+}
+
+.gtv-wrapper .v-grid-tbody {
+  position: relative;
+}
+
+.gtv-resize-guide-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--gtv-primary);
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* 表头单元格 */
+.gtv-head-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  background: var(--gtv-head-bg);
+  color: var(--gtv-head-text);
+  font-weight: 600;
+  border-bottom: 1px solid var(--gtv-border);
+  user-select: none;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.gtv-border-vertical .gtv-head-cell {
+  border-right: 1px solid var(--gtv-border);
+}
+
+.gtv-head-cell-group {
+  justify-content: center;
+  background: #f1f5f9;
+}
+
+.gtv-head-cell-sortable:hover {
+  background: var(--gtv-head-hover-bg);
+}
+
+.gtv-head-col-selected {
+  background: #dbeafe !important;
+  color: #1e40af;
+}
+
+.gtv-head-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.gtv-align-left .gtv-head-title-wrap {
+  justify-content: flex-start;
+}
+
+.gtv-align-center .gtv-head-title-wrap {
+  justify-content: center;
+}
+
+.gtv-align-right .gtv-head-title-wrap {
+  justify-content: flex-end;
+}
+
+.gtv-head-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 排序触发器与优先级角标 */
+.gtv-sort-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  padding: 2px;
+  margin: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  color: #94a3b8;
+}
+
+.gtv-sort-carets {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 0.72;
+  font-size: 8px;
+}
+
+.gtv-sort-caret.active {
+  color: var(--gtv-primary);
+}
+
+.gtv-sort-priority {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gtv-primary);
+  background: #dbeafe;
+  border-radius: 999px;
+  padding: 0 4px;
+  line-height: 14px;
+}
+
+/* 筛选触发器 */
+.gtv-filter-trigger {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1;
+  padding: 2px 3px;
+  border-radius: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gtv-filter-trigger:hover {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.gtv-filter-trigger.active {
+  color: var(--gtv-primary);
+  background: #dbeafe;
+}
+
+/* 拖拽手柄 */
+.gtv-resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 6;
+}
+
+.gtv-resize-handle:hover::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  right: 2px;
+  width: 2px;
+  background: var(--gtv-primary);
+  border-radius: 1px;
+}
+
+/* 表体单元格 */
+.gtv-body-cell {
+  padding: 0 10px;
+  background: var(--gtv-bg);
+  box-sizing: border-box;
+  position: relative;
+}
+
+.gtv-border-horizontal .gtv-body-cell {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.gtv-border-vertical .gtv-body-cell {
+  border-right: 1px solid #f1f5f9;
+}
+
+.gtv-cell-inner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.gtv-align-left .gtv-cell-inner {
+  justify-content: flex-start;
+}
+
+.gtv-align-center .gtv-cell-inner {
+  justify-content: center;
+}
+
+.gtv-align-right .gtv-cell-inner {
+  justify-content: flex-end;
+}
+
+.gtv-cell-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gtv-row-striped {
+  background: var(--gtv-stripe-bg);
+}
+
+.gtv-row-hovered {
+  background: var(--gtv-hover-bg) !important;
+}
+
+.gtv-row-selected {
+  background: var(--gtv-selected-bg);
+}
+
+.gtv-row-number-text {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.gtv-checkbox {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--gtv-primary);
+  cursor: pointer;
+  margin: 0;
+}
+
+/* 固定列与阴影 */
+.gtv-sticky-cell {
+  position: sticky;
+  z-index: 3;
+}
+
+.gtv-head-cell.gtv-sticky-cell {
+  z-index: 8;
+}
+
+.gtv-sticky-shadow-right {
+  box-shadow: 6px 0 10px -4px rgba(15, 23, 42, 0.14);
+}
+
+.gtv-sticky-shadow-left {
+  box-shadow: -6px 0 10px -4px rgba(15, 23, 42, 0.14);
+}

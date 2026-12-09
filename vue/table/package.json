@@ -1,0 +1,75 @@
+{
+  "name": "@grid-table-vue/view",
+  "version": "0.1.0",
+  "description": "Plugin-driven enterprise Vue 3 virtual table with area selection, Excel copy/paste, inline cell editing with IME safety and Undo/Redo history, merge cell overlays, column filtering, multi-sort, tree rows, keyboard navigation, and header context menu",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "license": "MIT",
+  "author": "allroad88888888@vip.qq.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/allroad88888888/grid-table.git",
+    "directory": "vue/table"
+  },
+  "homepage": "https://github.com/allroad88888888/grid-table#readme",
+  "bugs": {
+    "url": "https://github.com/allroad88888888/grid-table/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "vue",
+    "vue3",
+    "table",
+    "virtual-scroll",
+    "datagrid",
+    "spreadsheet",
+    "inline-edit",
+    "paste",
+    "undo-redo",
+    "typescript"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build && vue-tsc -p tsconfig.build.json",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "vue": ">=3.3.0"
+  },
+  "dependencies": {
+    "@einfach/core": "^0.4.1",
+    "@einfach/vue": "^0.1.0",
+    "@grid-table-vue/core": "workspace:*",
+    "@grid-table-vue/paste": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "@vue/test-utils": "^2.4.6",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.4.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8",
+    "vue": "^3.5.13",
+    "vue-tsc": "^2.1.10"
+  }
+}

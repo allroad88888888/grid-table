@@ -1,0 +1,285 @@
+/* 区域选区与边框 */
+.gtv-area-selected {
+  background-color: var(--gtv-area-bg);
+}
+
+.gtv-area-top {
+  box-shadow: inset 0 2px 0 0 var(--gtv-area-border);
+}
+
+.gtv-area-bottom {
+  box-shadow: inset 0 -2px 0 0 var(--gtv-area-border);
+}
+
+.gtv-area-left {
+  border-left: 2px solid var(--gtv-area-border) !important;
+}
+
+.gtv-area-right {
+  border-right: 2px solid var(--gtv-area-border) !important;
+}
+
+.gtv-area-top.gtv-area-bottom {
+  box-shadow:
+    inset 0 2px 0 0 var(--gtv-area-border),
+    inset 0 -2px 0 0 var(--gtv-area-border);
+}
+
+/* 复制虚线边框 */
+.gtv-copy-top {
+  border-top: 2px dashed var(--gtv-copy-border) !important;
+}
+
+.gtv-copy-bottom {
+  border-bottom: 2px dashed var(--gtv-copy-border) !important;
+}
+
+.gtv-copy-left {
+  border-left: 2px dashed var(--gtv-copy-border) !important;
+}
+
+.gtv-copy-right {
+  border-right: 2px dashed var(--gtv-copy-border) !important;
+}
+
+/* 键盘焦点框 */
+.gtv-cell-focused {
+  outline: 2px solid var(--gtv-focus-outline);
+  outline-offset: -2px;
+  z-index: 4;
+}
+
+/* 合并单元格 Overlay 层（overflow: clip 保留内部 sticky 能力，边框遵循表格全局边框开关） */
+.gtv-merge-overlay {
+  display: block;
+  padding: 0;
+  overflow: clip;
+  background: var(--gtv-bg);
+}
+
+.gtv-border-vertical .gtv-merge-overlay {
+  border-right: 1px solid var(--gtv-border);
+}
+
+.gtv-border-horizontal .gtv-merge-overlay {
+  border-bottom: 1px solid var(--gtv-border);
+}
+
+.gtv-merge-overlay-content {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+
+.gtv-merge-sticky-inner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+/* 树形展开控件 */
+.gtv-tree-indent {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.gtv-tree-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  font-size: 12px;
+}
+
+.gtv-tree-toggle-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.gtv-tree-toggle-spacer {
+  display: inline-block;
+  width: 22px;
+  flex-shrink: 0;
+}
+
+/* 表头右键菜单 */
+.gtv-context-menu {
+  position: absolute;
+  min-width: 170px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+  z-index: 60;
+  font-size: 12.5px;
+}
+
+.gtv-context-menu-header {
+  padding: 6px 12px;
+  font-weight: 600;
+  color: #64748b;
+  font-size: 11.5px;
+  border-bottom: 1px solid #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.gtv-context-menu-item {
+  padding: 7px 12px;
+  cursor: pointer;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+.gtv-context-menu-item:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.gtv-context-menu-item-disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.gtv-context-menu-item-disabled:hover {
+  background: transparent;
+  color: #94a3b8;
+}
+
+.gtv-context-menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: #f1f5f9;
+}
+
+/* 列筛选弹层 */
+.gtv-filter-popover {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 224px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  z-index: 65;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.gtv-filter-popover-title {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 8px;
+}
+
+.gtv-filter-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.gtv-filter-select,
+.gtv-filter-input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 12px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.gtv-filter-select:focus,
+.gtv-filter-input:focus {
+  border-color: var(--gtv-primary);
+}
+
+.gtv-filter-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gtv-filter-options {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gtv-filter-option-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.gtv-filter-option-row:hover {
+  background: #f8fafc;
+}
+
+.gtv-filter-empty {
+  padding: 12px 4px;
+  text-align: center;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.gtv-filter-actions {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.gtv-filter-btn-reset,
+.gtv-filter-btn-apply {
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.gtv-filter-btn-reset {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+}
+
+.gtv-filter-btn-apply {
+  border: 1px solid var(--gtv-primary);
+  background: var(--gtv-primary);
+  color: #ffffff;
+}

@@ -1,6 +1,5 @@
 {
   "name": "@grid-tree-vue/core",
-  "private": true,
   "version": "0.1.0",
   "description": "High-performance virtualized tree component for Vue 3 powered by CSS Grid",
   "type": "module",
@@ -15,6 +14,31 @@
     },
     "./style.css": "./dist/style.css"
   },
+  "license": "MIT",
+  "author": "allroad88888888@vip.qq.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/allroad88888888/grid-table.git",
+    "directory": "vue/tree"
+  },
+  "homepage": "https://github.com/allroad88888888/grid-table#readme",
+  "bugs": {
+    "url": "https://github.com/allroad88888888/grid-table/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "vue",
+    "vue3",
+    "tree",
+    "virtual-scroll",
+    "css-grid",
+    "typescript"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
   "files": [
     "dist",
     "README.md"
@@ -29,7 +53,7 @@
   },
   "dependencies": {
     "@einfach/core": "^0.4.1",
-    "@einfach/vue": "workspace:*",
+    "@einfach/vue": "^0.1.0",
     "@grid-table-vue/core": "workspace:*"
   },
   "devDependencies": {

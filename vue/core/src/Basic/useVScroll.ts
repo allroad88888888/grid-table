@@ -1,6 +1,6 @@
 import type { ComputedRef, MaybeRefOrGetter, ShallowRef } from 'vue'
 import { computed, getCurrentScope, onScopeDispose, readonly, shallowRef, toValue, watch } from 'vue'
-import { binarySearchGte } from '../utils/binarySearch'
+import { binarySearchGt, binarySearchGte } from '../utils/binarySearch'
 import { useSpeedAwareCallback } from './useSpeedAwareCallback'
 
 export interface ItemsRenderedInfo {
@@ -57,19 +57,24 @@ export function computeVisibleRange(
   overscanCount: number,
   itemCount: number,
 ): { startIndex: number; endIndex: number } {
-  if (itemCount <= 0 || viewportLength <= 0) {
+  if (itemCount <= 0 || viewportLength <= 0 || totalLength <= 0) {
     return { startIndex: -1, endIndex: -1 }
   }
 
-  const visibleStartIndex = binarySearchGte(sizeList, scrollPos)
+  const clampedScroll = Math.max(0, scrollPos)
+  // 第一个包含 clampedScroll 像素的项：结束边界 sizeList[i + 1] > clampedScroll
+  const firstAfterStart = binarySearchGt(sizeList, clampedScroll)
+  const visibleStartIndex = Math.min(itemCount, Math.max(0, firstAfterStart - 1))
+
+  const viewEnd = clampedScroll + viewportLength
   const visibleEndIndex =
-    scrollPos + viewportLength >= totalLength
-      ? sizeList.length
-      : binarySearchGte(sizeList, scrollPos + viewportLength)
+    viewEnd >= totalLength
+      ? itemCount
+      : Math.min(itemCount, binarySearchGte(sizeList, viewEnd))
 
   return {
     startIndex: Math.max(0, visibleStartIndex - overscanCount),
-    endIndex: Math.min(itemCount, visibleEndIndex + overscanCount),
+    endIndex: Math.min(itemCount, Math.max(visibleStartIndex, visibleEndIndex) + overscanCount),
   }
 }
 

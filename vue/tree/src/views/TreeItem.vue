@@ -13,7 +13,9 @@ const { snapshot, viewOptions, onExpandOrCollapseClick } = useItem(props.index)
 const handleToggle = () => {
   const id = snapshot.value.id
   if (id !== undefined && !snapshot.value.isLoading) {
-    void onExpandOrCollapseClick(id)
+    Promise.resolve(onExpandOrCollapseClick(id)).catch(() => {
+      // 阻止 UI 点击触发 loadData 拒绝时产生未处理的 Promise rejection；调用方主动 await toggleItem 仍可捕获异常
+    })
   }
 }
 </script>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CSSProperties } from 'vue'
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
-import { atom, provideStore, useAtom } from '@einfach/vue'
+import { computed, onBeforeUnmount, provide, ref, shallowRef } from 'vue'
+import { atom, createStore, StoreKey, useAtom } from '@einfach/vue'
 import VGridTable from '../Grid/VGridTable.vue'
 import type { VGridTableExpose } from '../Grid/type'
 
@@ -113,14 +113,15 @@ const firstRightStickyCol = COLUMNS.length - 1
 const stickyColIndices = [0, 1, 2, firstRightStickyCol]
 
 // 接入 @einfach/vue Store 管理交互状态
-provideStore()
+const demoStore = createStore()
+provide(StoreKey, demoStore)
 const activeRowIdAtom = atom<number | null>(1)
 const checkedIdsAtom = atom<Set<number>>(new Set([1, 3, 5]))
 const sortConfigAtom = atom<{ key: SortKey; dir: SortDir }>({ key: 'id', dir: null })
 
-const [activeRowId, setActiveRowId] = useAtom(activeRowIdAtom)
-const [checkedIds, setCheckedIds] = useAtom(checkedIdsAtom)
-const [sortConfig, setSortConfig] = useAtom(sortConfigAtom)
+const [activeRowId, setActiveRowId] = useAtom(activeRowIdAtom, { store: demoStore })
+const [checkedIds, setCheckedIds] = useAtom(checkedIdsAtom, { store: demoStore })
+const [sortConfig, setSortConfig] = useAtom(sortConfigAtom, { store: demoStore })
 
 const initData = generate100kRows(100_000)
 /**

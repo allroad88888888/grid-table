@@ -26,6 +26,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
+      - run: pnpm run build:vue
+      - run: pnpm run typecheck:vue
       - run: pnpm run tsc
       - run: pnpm run test
+      - run: pnpm run test:vue
       - run: pnpm run eslint

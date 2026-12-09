@@ -5,7 +5,7 @@ import SelectedPanel from './components/SelectedPanel.vue'
 import Selector from './components/Selector.vue'
 import Dropdown from './Dropdown.vue'
 import { useDropdown } from './hooks/useDropdown'
-import { useSelection } from './hooks/useSelection'
+import { computeCascadeRemove, useSelection } from './hooks/useSelection'
 import TreeList from './TreeList.vue'
 import type { SelectValue, TreeNode, TreeSelectProps } from './types'
 import { buildNodeMaps, convertRelationToNodes } from './utils/dataTransform'
@@ -73,6 +73,12 @@ const wrappedLoadData = computed(() => {
   if (!props.loadData) return undefined
   return async (node: TreeNode) => {
     const res = await props.loadData!(node)
+    if (Array.isArray(res)) {
+      node.children = res
+      if (res.length === 0) {
+        node.isLeaf = true
+      }
+    }
     lazyVersion.value += 1
     triggerRef(lazyVersion)
     return res
@@ -176,7 +182,9 @@ const handleCancel = () => {
 const handlePanelRemove = (nodeId: string) => {
   if (isMultipleMode.value && props.confirmSelect) {
     const cur = Array.isArray(tempSelectedValue.value) ? tempSelectedValue.value : []
-    tempSelectedValue.value = cur.filter((id) => id !== nodeId)
+    tempSelectedValue.value = props.checkStrictly
+      ? cur.filter((id) => id !== nodeId)
+      : computeCascadeRemove(nodeId, cur, nodeMap.value, parentMap.value)
     return
   }
   removeSingleId(nodeId)
@@ -264,6 +272,7 @@ defineExpose({
               <TreeList
                 ref="treeListRef"
                 :data="treeNodes"
+                :precomputed-maps="maps"
                 :value="activeListValue"
                 :multiple="isMultipleMode"
                 :check-strictly="checkStrictly"

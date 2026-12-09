@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import type { CSSProperties } from 'vue'
-import { computed, ref } from 'vue'
-import { atom, provideStore, useAtom } from '@einfach/vue'
+import { computed, provide, ref } from 'vue'
+import { atom, createStore, StoreKey, useAtom } from '@einfach/vue'
 import VGridTable from '../Grid/VGridTable.vue'
 import type { VGridTableExpose } from '../Grid/type'
 
 /**
  * 使用 @einfach/vue 管理选中单元格状态：点击时仅被变更的两个格子触发 v-memo 更新
  */
-provideStore()
+const demoStore = createStore()
+provide(StoreKey, demoStore)
 const selectedCellAtom = atom<string | null>('0:1')
-const [selectedCell, setSelectedCell] = useAtom(selectedCellAtom)
+const [selectedCell, setSelectedCell] = useAtom(selectedCellAtom, { store: demoStore })
 
 const rowCount = ref(1000)
 const colCount = ref(1000)

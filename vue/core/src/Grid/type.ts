@@ -15,9 +15,27 @@ export interface GridCellSlotProps {
   style: CSSProperties
 }
 
+export interface GridTheadCellsSlotProps {
+  rowIndexList: number[]
+  columnIndexList: number[]
+  columnSizeList: readonly number[]
+  theadSizeList: readonly number[]
+  getCellStyleByIndex: (rowIndex: number, columnIndex: number) => CSSProperties
+  getSpanHeadStyle: (
+    rowStart: number,
+    rowSpan: number,
+    colStart: number,
+    colSpan: number,
+  ) => CSSProperties
+}
+
 export interface GridBatchCellsSlotProps {
   rowIndexList: number[]
   columnIndexList: number[]
+  rowSizeList: readonly number[]
+  columnSizeList: readonly number[]
+  theadHeight: number
+  tbodyViewportHeight: number
   getCellStyleByIndex: (rowIndex: number, columnIndex: number) => CSSProperties
 }
 
@@ -26,4 +44,9 @@ export interface VGridTableExpose {
   scrollTo: (options: ScrollToOptions) => void
   visibleRowIndices: number[]
   visibleColumnIndices: number[]
+  rowSizeList: readonly number[]
+  columnSizeList: readonly number[]
+  theadSizeList: readonly number[]
+  theadHeight: number
+  tbodyViewportHeight: number
 }

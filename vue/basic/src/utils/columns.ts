@@ -150,7 +150,8 @@ export function buildColumnLayout<T>(
 }
 
 /**
- * 计算最终每列像素宽度（合并用户拖拽宽度覆盖 + 容器剩余宽度 flexGrow 分配）
+ * 计算最终每列像素宽度（合并用户拖拽宽度覆盖 + 容器剩余宽度 flexGrow 迭代分配）
+ * 当部分弹性列触发 maxWidth 封顶时，剩余空间自动再分配给未封顶的弹性列。
  */
 export function computeEffectiveColumnWidths<T>(
   leafColumns: readonly ResolvedLeafColumn<T>[],
@@ -162,7 +163,7 @@ export function computeEffectiveColumnWidths<T>(
 
   const widths = new Array<number>(count)
   let totalBase = 0
-  let totalFlexGrow = 0
+  let activeFlexIndices: number[] = []
 
   for (let i = 0; i < count; i += 1) {
     const col = leafColumns[i]
@@ -174,34 +175,63 @@ export function computeEffectiveColumnWidths<T>(
     widths[i] = w
     totalBase += w
     // 手动拖拽调整过宽度的列不再被自动拉伸，尊重用户手调宽度
-    if (manualWidth === undefined && col.effectiveFlexGrow > 0) {
-      totalFlexGrow += col.effectiveFlexGrow
+    if (manualWidth === undefined && col.effectiveFlexGrow > 0 && w < col.effectiveMaxWidth) {
+      activeFlexIndices.push(i)
     }
   }
 
-  const extraSpace = containerWidth - totalBase
-  if (extraSpace > 1 && totalFlexGrow > 0) {
-    let distributed = 0
-    let lastFlexIndex = -1
-    for (let i = 0; i < count; i += 1) {
-      const col = leafColumns[i]
-      if (!resizedWidths.has(col.key) && col.effectiveFlexGrow > 0) {
-        const share = Math.floor((extraSpace * col.effectiveFlexGrow) / totalFlexGrow)
-        const clamped = Math.min(col.effectiveMaxWidth, widths[i] + share)
-        distributed += clamped - widths[i]
-        widths[i] = clamped
-        lastFlexIndex = i
+  let remaining = containerWidth - totalBase
+  while (remaining > 1e-6 && activeFlexIndices.length > 0) {
+    let totalFlexGrow = 0
+    for (let k = 0; k < activeFlexIndices.length; k += 1) {
+      totalFlexGrow += leafColumns[activeFlexIndices[k]].effectiveFlexGrow
+    }
+    if (totalFlexGrow <= 0) break
+
+    let distributedThisRound = 0
+    const nextActive: number[] = []
+
+    for (let k = 0; k < activeFlexIndices.length; k += 1) {
+      const idx = activeFlexIndices[k]
+      const col = leafColumns[idx]
+      const share = Math.floor((remaining * col.effectiveFlexGrow) / totalFlexGrow)
+      const room = col.effectiveMaxWidth - widths[idx]
+      const grant = Math.min(room, share)
+      widths[idx] += grant
+      distributedThisRound += grant
+      if (widths[idx] + 1e-9 < col.effectiveMaxWidth) {
+        nextActive.push(idx)
       }
     }
-    // 消除向下取整的像素余数，避免右侧出现 1~2px 缝隙
-    const remainder = Math.floor(extraSpace - distributed)
-    if (remainder > 0 && lastFlexIndex >= 0) {
-      const lastCol = leafColumns[lastFlexIndex]
-      widths[lastFlexIndex] = Math.min(
-        lastCol.effectiveMaxWidth,
-        widths[lastFlexIndex] + remainder,
-      )
+
+    remaining -= distributedThisRound
+
+    // 若本轮因向下取整未能分配任何像素（remaining < activeFlexIndices.length 或存在小数余量），逐列按剩余上限补齐
+    if (distributedThisRound === 0) {
+      let grantedAny = false
+      const stillActive: number[] = []
+      for (let k = 0; k < nextActive.length; k += 1) {
+        const idx = nextActive[k]
+        const col = leafColumns[idx]
+        if (remaining > 1e-6) {
+          const room = col.effectiveMaxWidth - widths[idx]
+          const grant = Math.min(remaining, 1, room)
+          if (grant > 0) {
+            widths[idx] += grant
+            remaining -= grant
+            grantedAny = true
+          }
+        }
+        if (widths[idx] + 1e-9 < col.effectiveMaxWidth) {
+          stillActive.push(idx)
+        }
+      }
+      if (!grantedAny) break
+      activeFlexIndices = stillActive
+      continue
     }
+
+    activeFlexIndices = nextActive
   }
 
   return widths
